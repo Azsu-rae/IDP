@@ -1,0 +1,14 @@
+
+pydantic
+typing
+
+# just for testing
+opencv-python
+
+python-dotenv
+anthropic
+
+django
+djangorestframework
+
+

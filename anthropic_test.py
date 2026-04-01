@@ -1,20 +1,23 @@
+
 from dotenv import load_dotenv
 import anthropic
 import base64
-
 import os
-imgpth = os.path.expanduser("~/datasets/Moh_s/scolarity_filtered.jpg")
+
+import prompts
+import output_formats
 
 load_dotenv()
 client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_KEY"))
 
-# Read and encode image
+imgpth = os.path.expanduser("~/datasets/Moh_s/filtered/scolarity.jpg")
+
 with open(imgpth, "rb") as f:
     image_data = base64.b64encode(f.read()).decode("utf-8")
 
-response = client.messages.create(
-    model="claude-3-opus-20240229",  # or another Claude model
-    max_tokens=1024,
+response = client.messages.parse(
+    model="claude-sonnet-4-6",  # or another Claude model
+    max_tokens=2048,
     messages=[
         {
             "role": "user",
@@ -23,17 +26,18 @@ response = client.messages.create(
                     "type": "image",
                     "source": {
                         "type": "base64",
-                        "media_type": "image/png",
+                        "media_type": "image/jpeg",
                         "data": image_data,
                     },
                 },
                 {
                     "type": "text",
-                    "text": "Describe this image."
+                    "text": prompts.prompt,
                 }
             ],
         }
     ],
+    output_format=output_formats.DocumentResult,
 )
 
-print(response.content)
+print(response.parsed_output)
