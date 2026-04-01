@@ -185,15 +185,19 @@
   },
   "active": "6255766d0a78b1a5",
   "lastOpenFiles": [
+    "output_formats/certificat_scolarite.py~",
+    "prompts/certificat_scolarite.py~",
+    "output_formats/certificat_scolarite.py",
+    "output_formats",
+    "prompts/certificat_scolarite.py",
+    "prompts",
     "anthropic_basic.py~",
+    "4913",
     "anthropic_test.py~",
-    "anthropic_basic.py",
-    "next_tasks.md~",
+    "opencv_test.py~",
+    "run.sh~",
     "problematics.md",
     "next_tasks.md",
-    "project_requirements.md",
-    "problematics.md~",
-    "4913",
-    "project_requirements.md~"
+    "project_requirements.md"
   ]
 }

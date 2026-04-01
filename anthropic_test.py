@@ -1,15 +1,15 @@
 from dotenv import load_dotenv
 import anthropic
 import base64
-import os
 
-imgpth = "~/datasets/Moh_s/scolarity_filtered.jpg"
+import os
+imgpth = os.path.expanduser("~/datasets/Moh_s/scolarity_filtered.jpg")
 
 load_dotenv()
 client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_KEY"))
 
 # Read and encode image
-with open("image.png", "rb") as f:
+with open(imgpth, "rb") as f:
     image_data = base64.b64encode(f.read()).decode("utf-8")
 
 response = client.messages.create(
