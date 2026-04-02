@@ -1,0 +1,126 @@
+{% extends "documents/base.html" %}
+
+{% block title %}History — DocVerify DZ{% endblock %}
+
+{% block extra_css %}
+<style>
+  .page-header {
+    margin-bottom: 1.75rem;
+  }
+  .page-header h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin: 0;
+  }
+  .history-table thead th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #9ca3af;
+    border-bottom: 1px solid #e4e6ea;
+    background: #fafbfc;
+    padding: 0.75rem 1rem;
+  }
+  .history-table tbody td {
+    padding: 0.9rem 1rem;
+    vertical-align: middle;
+    color: #374151;
+    font-size: 0.9375rem;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .history-table tbody tr:last-child td { border-bottom: none; }
+  .history-table tbody tr:hover { background: #fafbfc; }
+  .verdict-pill {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 0.3rem 0.75rem;
+    border-radius: 20px;
+    color: #fff;
+  }
+  .verdict-pill.genuine    { background: #16a34a; }
+  .verdict-pill.suspicious { background: #d97706; }
+  .verdict-pill.fake       { background: #dc2626; }
+  .conf-text {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #374151;
+  }
+  .timestamp { color: #9ca3af; font-size: 0.8125rem; }
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: #9ca3af;
+  }
+  .empty-state i { font-size: 3rem; display: block; margin-bottom: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header d-flex align-items-center justify-content-between">
+  <h2><i class="bi bi-clock-history me-2 text-muted" style="font-size:1.25rem;"></i>Processing History</h2>
+  <a href="{% url 'upload' %}" class="btn btn-primary btn-sm">
+    <i class="bi bi-upload me-1"></i>New Document
+  </a>
+</div>
+
+<div class="card">
+  {% if docs %}
+  <div class="table-responsive">
+    <table class="table history-table mb-0">
+      <thead>
+        <tr>
+          <th>Document Type</th>
+          <th>Verdict</th>
+          <th>Confidence</th>
+          <th>Processed</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in docs %}
+        <tr>
+          <td class="fw-medium">{{ item.doc.document_type }}</td>
+          <td>
+            <span class="verdict-pill {{ item.doc.authenticity_verdict }}">
+              {% if item.doc.authenticity_verdict == "genuine" %}
+                <i class="bi bi-shield-check me-1"></i>Genuine
+              {% elif item.doc.authenticity_verdict == "suspicious" %}
+                <i class="bi bi-shield-exclamation me-1"></i>Suspicious
+              {% else %}
+                <i class="bi bi-shield-x me-1"></i>Fake
+              {% endif %}
+            </span>
+          </td>
+          <td>
+            <span class="conf-text">{{ item.confidence_pct }}%</span>
+          </td>
+          <td class="timestamp">{{ item.doc.processed_at|date:"M j, Y" }}<br>{{ item.doc.processed_at|date:"H:i" }}</td>
+          <td class="text-end">
+            <a href="{% url 'result' item.doc.pk %}" class="btn btn-sm btn-outline-primary">
+              View <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-inbox"></i>
+    <div class="fw-semibold mb-1" style="color:#374151;">No documents processed yet</div>
+    <p class="mb-3">Upload your first document to get started.</p>
+    <a href="{% url 'upload' %}" class="btn btn-primary">
+      <i class="bi bi-upload me-2"></i>Upload a Document
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

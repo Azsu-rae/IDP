@@ -1,0 +1,325 @@
+{% extends "documents/base.html" %}
+
+{% block title %}{{ doc.document_type }} — DocVerify DZ{% endblock %}
+
+{% block extra_css %}
+<style>
+  .result-header {
+    background: #fff;
+    border: 1px solid #e4e6ea;
+    border-radius: 10px;
+    padding: 1.5rem 1.75rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .doc-type {
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin: 0;
+  }
+  .verdict-badge {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    padding: 0.4rem 0.9rem;
+    border-radius: 20px;
+    color: #fff;
+    text-transform: uppercase;
+  }
+  .confidence-bar .progress {
+    height: 6px;
+    border-radius: 3px;
+    background: #f3f4f6;
+  }
+  .flag-item {
+    padding: 0.6rem 1.25rem;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.9rem;
+    color: #374151;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+  .flag-item:last-child { border-bottom: none; }
+  .flag-item i { color: #16a34a; margin-top: 2px; flex-shrink: 0; }
+  .section-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #9ca3af;
+    padding: 0.75rem 1.25rem;
+    background: #fafbfc;
+    border-bottom: 1px solid #e4e6ea;
+    border-radius: 10px 10px 0 0;
+  }
+  .bool-badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 20px;
+  }
+  .bool-yes { background: #dcfce7; color: #16a34a; }
+  .bool-no  { background: #f3f4f6; color: #6b7280; }
+  .rtl { direction: rtl; font-family: "Amiri", "Noto Naskh Arabic", serif; font-size: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Result header ──────────────────────────────────────────── #}
+<div class="result-header d-flex flex-wrap align-items-start justify-content-between gap-3">
+  <div>
+    <div class="text-muted mb-1" style="font-size:0.8rem;">
+      <i class="bi bi-clock me-1"></i>{{ doc.processed_at|date:"N j, Y — H:i" }}
+    </div>
+    <h1 class="doc-type">{{ doc.document_type }}</h1>
+  </div>
+  <div class="text-end">
+    <div class="mb-2">
+      <span class="verdict-badge badge-{{ doc.authenticity_verdict }}">
+        {% if doc.authenticity_verdict == "genuine" %}
+          <i class="bi bi-shield-check me-1"></i>Genuine
+        {% elif doc.authenticity_verdict == "suspicious" %}
+          <i class="bi bi-shield-exclamation me-1"></i>Suspicious
+        {% else %}
+          <i class="bi bi-shield-x me-1"></i>Fake
+        {% endif %}
+      </span>
+    </div>
+    <div class="confidence-bar">
+      <div class="text-muted mb-1" style="font-size:0.75rem;">
+        Confidence: <strong>{{ confidence_pct }}%</strong>
+      </div>
+      <div class="progress" style="width:160px;">
+        <div class="progress-bar
+          {% if doc.authenticity_verdict == 'genuine' %}bg-success
+          {% elif doc.authenticity_verdict == 'suspicious' %}bg-warning
+          {% else %}bg-danger{% endif %}"
+          style="width:{{ confidence_pct }}%"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  {# ── Left column ─────────────────────────────────────────── #}
+  <div class="col-lg-5">
+
+    {# Security checks #}
+    <div class="card mb-4">
+      <div class="section-title"><i class="bi bi-shield me-2"></i>Security Checks</div>
+      {% if doc.result.authenticity.flags %}
+        {% for flag in doc.result.authenticity.flags %}
+        <div class="flag-item">
+          <i class="bi bi-check-circle-fill"></i>
+          <span>{{ flag }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="flag-item text-muted">No flags recorded.</div>
+      {% endif %}
+    </div>
+
+    {# Security features #}
+    <div class="card mb-4">
+      <div class="section-title"><i class="bi bi-fingerprint me-2"></i>Security Features</div>
+      <div class="p-3">
+        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+          <span class="field-label mb-0" style="text-transform:none;font-size:0.875rem;color:#374151;font-weight:500;">
+            Official Stamp
+          </span>
+          {% if doc.result.has_stamp %}
+            <span class="bool-badge bool-yes"><i class="bi bi-check me-1"></i>Present</span>
+          {% else %}
+            <span class="bool-badge bool-no"><i class="bi bi-x me-1"></i>Absent</span>
+          {% endif %}
+        </div>
+        <div class="d-flex justify-content-between align-items-center py-2">
+          <span style="font-size:0.875rem;color:#374151;font-weight:500;">Signature</span>
+          {% if doc.result.has_signature %}
+            <span class="bool-badge bool-yes"><i class="bi bi-check me-1"></i>Present</span>
+          {% else %}
+            <span class="bool-badge bool-no"><i class="bi bi-x me-1"></i>Absent</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  {# ── Right column ─────────────────────────────────────────── #}
+  <div class="col-lg-7">
+
+    {# Personal Information #}
+    {% if doc.result.last_name_fr or doc.result.last_name_ar or doc.result.first_name_fr or doc.result.first_name_ar or doc.result.date_of_birth or doc.result.place_of_birth %}
+    <div class="card mb-4">
+      <div class="section-title"><i class="bi bi-person me-2"></i>Personal Information</div>
+      <div class="px-4 py-2">
+
+        {% if doc.result.last_name_fr or doc.result.last_name_ar %}
+        <div class="field-row">
+          <div class="field-label">Last Name</div>
+          {% if doc.result.last_name_fr %}
+            <div class="field-value">{{ doc.result.last_name_fr }}</div>
+          {% endif %}
+          {% if doc.result.last_name_ar %}
+            <div class="field-value rtl">{{ doc.result.last_name_ar }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if doc.result.first_name_fr or doc.result.first_name_ar %}
+        <div class="field-row">
+          <div class="field-label">First Name</div>
+          {% if doc.result.first_name_fr %}
+            <div class="field-value">{{ doc.result.first_name_fr }}</div>
+          {% endif %}
+          {% if doc.result.first_name_ar %}
+            <div class="field-value rtl">{{ doc.result.first_name_ar }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if doc.result.date_of_birth %}
+        <div class="field-row">
+          <div class="field-label">Date of Birth</div>
+          <div class="field-value">{{ doc.result.date_of_birth }}</div>
+        </div>
+        {% endif %}
+
+        {% if doc.result.place_of_birth %}
+        <div class="field-row">
+          <div class="field-label">Place of Birth</div>
+          <div class="field-value">{{ doc.result.place_of_birth }}</div>
+        </div>
+        {% endif %}
+
+        {% if doc.result.address %}
+        <div class="field-row">
+          <div class="field-label">Address</div>
+          <div class="field-value">{{ doc.result.address }}</div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endif %}
+
+    {# Identification #}
+    {% if doc.result.national_id_number or doc.result.registration_number %}
+    <div class="card mb-4">
+      <div class="section-title"><i class="bi bi-card-text me-2"></i>Identification</div>
+      <div class="px-4 py-2">
+
+        {% if doc.result.national_id_number %}
+        <div class="field-row">
+          <div class="field-label">National ID Number</div>
+          <div class="field-value" style="font-family:monospace;letter-spacing:1px;">
+            {{ doc.result.national_id_number }}
+          </div>
+        </div>
+        {% endif %}
+
+        {% if doc.result.registration_number %}
+        <div class="field-row">
+          <div class="field-label">Registration Number</div>
+          <div class="field-value" style="font-family:monospace;letter-spacing:1px;">
+            {{ doc.result.registration_number }}
+          </div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endif %}
+
+    {# Dates #}
+    {% if doc.result.issue_date or doc.result.expiry_date or doc.result.academic_year %}
+    <div class="card mb-4">
+      <div class="section-title"><i class="bi bi-calendar me-2"></i>Dates</div>
+      <div class="px-4 py-2">
+
+        {% if doc.result.issue_date %}
+        <div class="field-row">
+          <div class="field-label">Issue Date</div>
+          <div class="field-value">{{ doc.result.issue_date }}</div>
+        </div>
+        {% endif %}
+
+        {% if doc.result.expiry_date %}
+        <div class="field-row">
+          <div class="field-label">Expiry Date</div>
+          <div class="field-value">{{ doc.result.expiry_date }}</div>
+        </div>
+        {% endif %}
+
+        {% if doc.result.academic_year %}
+        <div class="field-row">
+          <div class="field-label">Academic Year</div>
+          <div class="field-value">{{ doc.result.academic_year }}</div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endif %}
+
+    {# Institution #}
+    {% if doc.result.issuing_authority or doc.result.university or doc.result.field_of_study or doc.result.level_of_study %}
+    <div class="card mb-4">
+      <div class="section-title"><i class="bi bi-building me-2"></i>Institution</div>
+      <div class="px-4 py-2">
+
+        {% if doc.result.issuing_authority %}
+        <div class="field-row">
+          <div class="field-label">Issuing Authority</div>
+          <div class="field-value">{{ doc.result.issuing_authority }}</div>
+        </div>
+        {% endif %}
+
+        {% if doc.result.university %}
+        <div class="field-row">
+          <div class="field-label">University</div>
+          <div class="field-value">{{ doc.result.university }}</div>
+        </div>
+        {% endif %}
+
+        {% if doc.result.field_of_study %}
+        <div class="field-row">
+          <div class="field-label">Field of Study</div>
+          <div class="field-value">{{ doc.result.field_of_study }}</div>
+        </div>
+        {% endif %}
+
+        {% if doc.result.level_of_study %}
+        <div class="field-row">
+          <div class="field-label">Level of Study</div>
+          <div class="field-value">{{ doc.result.level_of_study }}</div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+{# ── Actions ─────────────────────────────────────────────── #}
+<div class="d-flex gap-2 flex-wrap mt-2">
+  <a href="{% url 'upload' %}" class="btn btn-primary">
+    <i class="bi bi-upload me-2"></i>Process Another Document
+  </a>
+  <a href="{% url 'download_result' doc.pk %}" class="btn btn-outline-secondary">
+    <i class="bi bi-download me-2"></i>Export JSON
+  </a>
+  <a href="{% url 'history' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-clock-history me-2"></i>View History
+  </a>
+</div>
+
+{% endblock %}

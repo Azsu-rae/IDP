@@ -14,20 +14,20 @@ Personal Information:
 - first_name_fr / first_name_ar: given name in Latin / Arabic script
 - date_of_birth: normalize to YYYY-MM-DD
 - place_of_birth: as written on the document
+- issue_date: normalize to YYYY-MM-DD
+- issuing_authority: institution or authority that issued the document,
+  include both Arabic and French names if both are present
 
 Identification Numbers:
 - national_id_number: Numéro d'identification nationale (NIN), strip all spaces
 - registration_number: numéro d'inscription, strip all spaces
 
 Dates and Validity:
-- issue_date: normalize to YYYY-MM-DD
 - expiry_date: normalize to YYYY-MM-DD
 - academic_year: as written (e.g. "2025/2026")
 
 Address and Location:
 - address: full address as written
-- issuing_authority: institution or authority that issued the document,
-  include both Arabic and French names if both are present
 
 Academic Data:
 - university: full name, include both Arabic and French if present
@@ -68,45 +68,10 @@ authenticity.confidence should reflect your overall confidence in the
 document assessment as a whole (extraction quality + authenticity verdict),
 between 0.0 and 1.0.
 
-IMPORTANT:
-- Set any field to null if not present or not applicable to this document type
-- Never invent or infer values not visible in the document
-- Do not translate field values unless explicitly instructed above
-
-OUTPUT FORMAT:
-Return a single JSON object with exactly this structure:
-
-{
-  "document_type": "<string>",
-
-  "last_name_fr": "<string or null>",
-  "last_name_ar": "<string or null>",
-  "first_name_fr": "<string or null>",
-  "first_name_ar": "<string or null>",
-  "date_of_birth": "<YYYY-MM-DD or null>",
-  "place_of_birth": "<string or null>",
-
-  "national_id_number": "<string or null>",
-  "registration_number": "<string or null>",
-
-  "issue_date": "<YYYY-MM-DD or null>",
-  "expiry_date": "<YYYY-MM-DD or null>",
-  "academic_year": "<string or null>",
-
-  "address": "<string or null>",
-  "issuing_authority": "<string or null>",
-
-  "university": "<string or null>",
-  "field_of_study": "<string or null>",
-  "level_of_study": "<string or null>",
-
-  "has_stamp": <true or false>,
-  "has_signature": <true or false>,
-
-  "authenticity": {
-    "verdict": "<genuine | suspicious | fake>",
-    "confidence": <float 0.0–1.0>,
-    "flags": ["<finding>", ...]
-  }
-}
+IMPORTANT FIELD RULES:
+- Every string field MUST be present. Never return null for any field.
+- Use an empty string "" when a field is not visible or not applicable
+  to this document type (e.g. academic_year on a national ID card).
+- Never invent or infer values not visible in the document.
+- Do not translate field values unless explicitly instructed above.
 """
